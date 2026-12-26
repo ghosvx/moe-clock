@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:paddingHorizontal="6dp" android:paddingVertical="4dp">
+    <TextClock android:id="@+id/picture" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"
+        android:format12Hour="HH:mm" android:format24Hour="HH:mm"
+        android:fontFamily="@font/THEME" android:textColor="#2D2538"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp"
+        android:autoSizeMaxTextSize="360dp" android:autoSizeStepGranularity="1dp"
+        android:gravity="center" android:includeFontPadding="false"
+        android:maxLines="1" android:textDirection="ltr" />
+    <TextClock android:id="@+id/readout" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:gravity="center"
+        android:format12Hour="HH:mm" android:format24Hour="HH:mm"
+        android:fontFamily="sans-serif-medium" android:textSize="14dp"
+        android:textColor="#ffffff" android:paddingHorizontal="9dp"
+        android:background="@drawable/badge" android:visibility="gone" />
+</LinearLayout>

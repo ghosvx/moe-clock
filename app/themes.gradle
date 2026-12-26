@@ -1,0 +1,47 @@
+// Keep the original artwork at its source. Only the 10 digits of each catalog entry
+// are unpacked. Never execute code from the archive.
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def revision = '0d942bdd5b1903246a57e8e54a7088bf634f677b'
+def expected = 'd7f1eee7731bda17eea00a93eb30c0223996feb3c8ebe7461cedd0de4ab8ea2d'
+def archive = rootProject.file(".gradle/moe-counter/${revision}.zip")
+def catalog = rootProject.file('src/catalog.tsv')
+def output = layout.buildDirectory.dir('theme-input')
+def offline = gradle.startParameter.offline
+
+tasks.register('prepareThemes') {
+    inputs.file(catalog)
+    inputs.property('revision', revision)
+    inputs.property('sha256', expected)
+    outputs.dir(output)
+    doLast {
+        def digest = { file -> MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() }
+        if (!archive.exists() || digest(archive) != expected) {
+            if (offline) throw new GradleException("Missing verified theme archive at ${archive}. Build online once.")
+            archive.parentFile.mkdirs()
+            def connection = new URI("https://codeload.github.com/journey-ad/Moe-Counter/zip/${revision}").toURL().openConnection()
+            connection.connectTimeout = 20000
+            connection.readTimeout = 45000
+            def temp = new File(temporaryDir, 'themes.zip')
+            connection.inputStream.withCloseable { stream -> temp.withOutputStream { it << stream } }
+            if (digest(temp) != expected) throw new GradleException('Moe-Counter archive checksum mismatch')
+            java.nio.file.Files.copy(temp.toPath(),archive.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        new ZipFile(archive).withCloseable { zip ->
+            catalog.readLines('UTF-8').each { line ->
+                def key = line.split('\t')[0]
+                if (!(key ==~ /[a-z0-9-]+/)) throw new GradleException("Invalid theme name: ${key}")
+                def folder = new File(output.get().asFile,key)
+                folder.mkdirs()
+                (0..9).each { n ->
+                    def base = "Moe-Counter-${revision}/assets/theme/${key}/${n}"
+                    def entry = zip.getEntry(base+'.gif') ?: zip.getEntry(base+'.png')
+                    if (!entry) throw new GradleException("Missing digit: ${base}")
+                    def target = new File(folder,entry.name.tokenize('/').last())
+                    zip.getInputStream(entry).withCloseable { stream -> target.withOutputStream { it << stream } }
+                }
+            }
+        }
+    }
+}
